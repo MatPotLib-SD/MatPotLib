@@ -125,7 +125,7 @@ The firmware is a PlatformIO project in `firmware/` with two environments: `ardu
 
 ## Deploying the backend
 
-1. Merge to `main`. If `backend/` changed, the **Build backend image** workflow builds the Docker image and pushes it to Azure Container Registry tagged with the commit SHA and `latest` (about 3 to 5 minutes).
+1. Merge to `main`. Once CI passes, and if `backend/` changed, the **Build backend image** workflow builds the Docker image and pushes it to Azure Container Registry tagged with the commit SHA and `latest` (about 3 to 5 minutes after CI). You can also start it by hand from the Actions tab.
 2. When that workflow is green, roll the new image out to Azure Container Apps:
 
    ```bash

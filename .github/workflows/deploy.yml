@@ -1,33 +1,64 @@
 name: Build backend image
 
+# Runs after the CI workflow finishes on main, so an image is only built from
+# a commit whose tests passed. Can also be started by hand from the Actions tab.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths:
-      - "backend/**"
-      - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 jobs:
   build-push:
+    # Manual runs always build; automatic runs only after a successful CI run
+    # for a push to main (not for pull-request runs).
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    env:
+      # The commit CI tested. On workflow_run, github.sha is the newest commit
+      # on main, which can be later than the one CI checked.
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 2
+
+      # Skip the build when the commit didn't touch the backend. Changes reach
+      # main as one commit (squash or merge commit), so comparing with its
+      # first parent covers the whole change. For a direct push of several
+      # commits, start the workflow by hand if an earlier one changed backend/.
+      - name: Check for backend changes
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || \
+             ! git diff --quiet HEAD^1 HEAD -- backend .github/workflows/deploy.yml; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No backend changes in $SHA; skipping the image build."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
 
       # ACR admin credentials in repo secrets (ACR_SERVER, ACR_USERNAME,
       # ACR_PASSWORD). azure/login with a service principal is unavailable:
       # the UCF Entra tenant blocks students from creating app registrations.
       - name: Log in to ACR
+        if: steps.changes.outputs.build == 'true'
         run: echo "${{ secrets.ACR_PASSWORD }}" | docker login "${{ secrets.ACR_SERVER }}" -u "${{ secrets.ACR_USERNAME }}" --password-stdin
 
       - name: Build and push image
+        if: steps.changes.outputs.build == 'true'
         run: |
           IMAGE="${{ secrets.ACR_SERVER }}/matpotlib-backend"
-          docker build -t "$IMAGE:${{ github.sha }}" -t "$IMAGE:latest" backend
-          docker push "$IMAGE:${{ github.sha }}"
+          docker build -t "$IMAGE:$SHA" -t "$IMAGE:latest" backend
+          docker push "$IMAGE:$SHA"
           docker push "$IMAGE:latest"
 
       # Rolling out to the Container App needs ARM auth we can't get in CI
       # (no service principal). After this workflow goes green, run locally:
-      #   az containerapp update -n matpotlib-backend -g matpotlib-rg \
-      #     --image "matpotlibacr.azurecr.io/matpotlib-backend:<commit sha>"
+      #   az containerapp update -n <container-app> -g <resource-group> \
+      #     --image "<acrname>.azurecr.io/matpotlib-backend:<commit sha>"

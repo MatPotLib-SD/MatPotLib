@@ -73,7 +73,7 @@ Every pull request and every push to `main` runs [`ci.yml`](.github/workflows/ci
 | firmware | PlatformIO compile of both board environments, with placeholder secrets |
 | simulator | type check and simulator tests |
 
-Pushes to `main` that change `backend/` also run [`deploy.yml`](.github/workflows/deploy.yml), which builds the API's Docker image and pushes it to Azure Container Registry, tagged with the commit SHA and `latest`. Rolling the new image out to Azure Container Apps is a manual step (see [docs/RUNNING.md](docs/RUNNING.md#deploying-the-backend)).
+When CI passes on a push to `main` that changed `backend/`, [`deploy.yml`](.github/workflows/deploy.yml) builds the API's Docker image from that commit and pushes it to Azure Container Registry, tagged with the commit SHA and `latest`. An image is never built from a commit that failed CI. Rolling the new image out to Azure Container Apps is a manual step (see [docs/RUNNING.md](docs/RUNNING.md#deploying-the-backend)).
 
 [`ios-sideload.yml`](.github/workflows/ios-sideload.yml) builds an unsigned iOS `.ipa` on a macOS runner, for installing on an iPhone without a paid Apple Developer account (see [docs/RUNNING.md](docs/RUNNING.md#installing-on-an-iphone-without-a-developer-account)).
 

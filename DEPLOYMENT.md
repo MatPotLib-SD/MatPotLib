@@ -72,7 +72,7 @@ Everything below is a step a human must perform; nothing here is automated. Plac
 
 ## 4. GitHub repo secrets (image builds)
 
-`deploy.yml` builds the backend image and pushes it to Azure Container Registry. It logs in with the registry's admin credentials, because the university's Azure tenant doesn't let students create the service principal that `azure/login` needs. Rolling the new image out to the Container App is a manual step.
+`deploy.yml` runs after CI passes on `main`, builds the backend image when `backend/` changed, and pushes it to Azure Container Registry. It logs in with the registry's admin credentials, because the university's Azure tenant doesn't let students create the service principal that `azure/login` needs. Rolling the new image out to the Container App is a manual step.
 
 1. Enable the registry's admin user and read its credentials:
    ```bash

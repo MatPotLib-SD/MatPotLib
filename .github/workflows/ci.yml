@@ -19,7 +19,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
-      - run: npm run lint
+      - run: npm run lint:check   # no --fix in CI: fail on any lint error
       - run: npm run build
       - run: npm test
       - run: npm run test:e2e
