@@ -11,5 +11,5 @@ Canonical instructions live in [../../DEPLOYMENT.md](../../DEPLOYMENT.md) (Secti
 
 - Free HTTPS domain: `https://matpotlib-api.<hash>.eastus.azurecontainerapps.io` — no custom domain or cert needed for MVP.
 - Scale-to-zero means the first request after idle takes a few seconds (cold start). The ESP32 posts every 15 min, which keeps it mostly warm during demos; acceptable trade-off for free-tier cost.
-- CI/CD: `.github/workflows/deploy.yml` builds `backend/Dockerfile`, pushes `matpotlib-backend:<git-sha>` to ACR, and runs `az containerapp update`. Secrets required: `AZURE_CREDENTIALS`, `ACR_NAME`, `CONTAINERAPP_NAME`, `RESOURCE_GROUP`.
+- CI/CD: `.github/workflows/deploy.yml` builds `backend/Dockerfile` and pushes `matpotlib-backend:<git-sha>` (and `:latest`) to ACR using the registry's admin credentials (`ACR_SERVER`, `ACR_USERNAME`, `ACR_PASSWORD`). Rolling out to the Container App is manual (`az containerapp update`); see [DEPLOYMENT.md](../../DEPLOYMENT.md) section 4.
 - App env/secrets are set on the Container App itself (`az containerapp update --set-env-vars ... --secrets ...`), not in the image.

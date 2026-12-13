@@ -4,16 +4,16 @@ Deployed on 2026-10-13 from the `stem-day` backend at commit `ebe93eb02f7ea10a2f
 
 | Target | Value |
 | --- | --- |
-| Supabase project | `MatPotLib-SD2` / `pnlimknbolkpfausfmjh` |
+| Supabase project | the team's production project |
 | Azure subscription | Azure for Students |
-| Resource group | `matpotlib-rg` |
-| Container App | `matpotlib-backend` |
-| Revision | `matpotlib-backend--stemday-ebe93eb` |
-| Registry build | `matpotlibacr` / `ca1`, succeeded |
+| Resource group | `<resource-group>` |
+| Container App | `<container-app>` |
+| Revision | `<container-app>--stemday-ebe93eb` |
+| Registry build | `<acrname>` ACR task, succeeded |
 | Image tag | `matpotlib-backend:stem-day-ebe93eb02f7ea10a2fabc24684c7f9fb61a44c58` |
 | Image digest | `sha256:11e210dbf5cd15dc6c0715fc17c17dbe84f453ec967a7bf894956c10c17332d4` |
 
-The new revision is healthy and receives 100% of traffic. The app, firmware, and cloud backend reference the same backend and Supabase project. [Health endpoint](https://matpotlib-backend.bluefield-2206023f.eastus.azurecontainerapps.io/health).
+The new revision is healthy and receives 100% of traffic. The app, firmware, and cloud backend reference the same backend and Supabase project. Health endpoint: `https://<backend-host>/health`.
 
 The image was built directly through Azure Container Registry using an isolated copy of tracked backend source plus `backend/.dockerignore`. No private environment files or local dependencies were uploaded. The GitHub workflow still needs its registry secrets before it can build images.
 

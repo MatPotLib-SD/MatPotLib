@@ -81,10 +81,11 @@ lib_deps =
 
 ## 2. Confirm the backend is up
 
-Before touching hardware, prove the target exists. Set the URL once:
+Before touching hardware, prove the target exists. Set the URL once (get it from a teammate, or with
+`az containerapp show -n <container-app> -g <resource-group> --query properties.configuration.ingress.fqdn -o tsv`):
 
 ```bash
-API_URL="https://matpotlib-backend.bluefield-2206023f.eastus.azurecontainerapps.io"
+API_URL="https://<backend-host>"
 curl -s -o /dev/null -w "%{http_code} in %{time_total}s\n" "$API_URL/health"
 ```
 
@@ -175,7 +176,7 @@ cp include/secrets.h.example include/secrets.h
 Edit `include/secrets.h`:
 
 ```c
-#define API_URL      "https://matpotlib-backend.bluefield-2206023f.eastus.azurecontainerapps.io"
+#define API_URL      "https://<backend-host>"   // the API_URL from step 2
 #define DEVICE_ID    "the-uuid-from-step-3"
 #define DEVICE_TOKEN "your-plaintext-token"
 ```
@@ -229,7 +230,7 @@ Expected on the monitor:
 ```
 ---- MatPotLib ----
 Device : 3f2a....
-Backend: https://matpotlib-backend....
+Backend: https://<backend-host>...
 BME280 : OK @ 0x76
 BH1750 : OK
 -------------------
@@ -342,5 +343,5 @@ The pot is behind NAT on a home network and has no public address.
   it, but `sensor_readings` has no column, so `whitelist: true` would strip it —
   the firmware doesn't bother sending it. Adding it means a migration, a DTO
   field, and a species range to compare against.
-- **`DEPLOYMENT.md` §3.5 drift** — it names the container app `matpotlib-api`,
-  but the deployed one is `matpotlib-backend`. Use the URL in step 2.
+- **`DEPLOYMENT.md` uses example resource names.** The deployed Container App
+  may be named differently; use the URL from step 2.

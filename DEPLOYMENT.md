@@ -28,8 +28,7 @@ Everything below is a step a human must perform; nothing here is automated. Plac
    npm run import
    ```
    With `OPENAI_API_KEY` set, the import also fills missing ideal-range cells via LLM and logs ~20 sampled rows for manual spot-checking. Without the key it logs the count of incomplete rows and continues.
-6. **Google sign-in**: in Google Cloud Console create an OAuth 2.0 Client (type Web), authorized redirect URI `https://<project-ref>.supabase.co/auth/v1/callback`. In Supabase **Authentication → Providers → Google**, paste client ID + secret and enable.
-7. **Password reset**: Supabase **Authentication → Email Templates** — confirm the "Reset password" template is enabled (default is fine). No custom email code exists in this repo by design.
+6. **Password reset**: Supabase **Authentication → Email Templates** — confirm the "Reset password" template is enabled (default is fine). No custom email code exists in this repo by design.
 
 ## 2. OpenAI (optional)
 
@@ -71,23 +70,26 @@ Everything below is a step a human must perform; nothing here is automated. Plac
    - `app/.env` → `EXPO_PUBLIC_BACKEND_URL`
 6. Sanity check: `curl https://<app-url>/plants` should return **401** (JWT required), not a connection error. Cold starts take a few seconds with min-replicas 0 — expected.
 
-## 4. GitHub repo secrets (CI/CD deploy)
+## 4. GitHub repo secrets (image builds)
 
-`deploy.yml` builds and pushes a new image on relevant `main` changes or manual invocation. Container App rollout is manual; use the actual image tag and selected deployment target. The workflow currently uses ACR credentials, not the historical service-principal setup below.
+`deploy.yml` builds the backend image and pushes it to Azure Container Registry. It logs in with the registry's admin credentials, because the university's Azure tenant doesn't let students create the service principal that `azure/login` needs. Rolling the new image out to the Container App is a manual step.
 
-1. Create a service principal with access to the resource group:
+1. Enable the registry's admin user and read its credentials:
    ```bash
-   az ad sp create-for-rbac --name matpotlib-deploy --role contributor \
-     --scopes /subscriptions/<sub-id>/resourceGroups/matpotlib-rg --sdk-auth
+   az acr update -n <acrname> --admin-enabled true
+   az acr credential show -n <acrname>
    ```
-   Also grant it ACR push: `az role assignment create --assignee <sp-appId> --role AcrPush --scope $(az acr show -n <acrname> --query id -o tsv)`
 2. In GitHub **Settings → Secrets and variables → Actions**, add:
-   - `AZURE_CREDENTIALS` — the full JSON output of the command above
-   - `ACR_NAME` — `<acrname>`
-   - `CONTAINERAPP_NAME` — `matpotlib-api`
-   - `RESOURCE_GROUP` — `matpotlib-rg`
+   - `ACR_SERVER`: `<acrname>.azurecr.io`
+   - `ACR_USERNAME`: the `username` from the command above
+   - `ACR_PASSWORD`: one of the two `passwords`
+3. After the workflow goes green, roll out the image built from that commit:
+   ```bash
+   az containerapp update -n <container-app> -g <resource-group> \
+     --image "<acrname>.azurecr.io/matpotlib-backend:<commit sha>"
+   ```
 
-   (Alternative: OIDC federated credentials — swap `azure/login` inputs accordingly.)
+If your tenant allows app registrations, OIDC federated credentials with `azure/login` would let CI do the rollout as well, with no stored password.
 
 ## 5. Provision each physical device
 
